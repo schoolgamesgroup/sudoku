@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Neon Sudoku Ultimate</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #050510;
+      --panel-bg: #050715;
+      --accent: #00fff7;
+      --accent-2: #ff00a8;
+      --line: #26263e;
+      --text: #ffffff;
+      --danger: #ff4b6e;
+      --success: #3dff9c;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: auto;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #262a60 0%, var(--bg) 60%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1100px;
+      min-height: 100vh;
+      padding: 8px;
+    }
+
+    .layout {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .side-panel {
+      flex: 0 0 auto;
+    }
+
+    .center-area {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-height: 0;
+    }
+
+    .panel {
+      background: rgba(5, 7, 21, 0.96);
+      border-radius: 14px;
+      padding: 8px 10px;
+      box-shadow: 0 16px 32px rgba(0,0,0,0.5);
+      border: 1px solid rgba(0,255,247,0.18);
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      max-height: 40vh;
+      overflow: auto;
+    }
+
+    .panel-section {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .panel-section-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 0.78rem;
+      opacity: 0.82;
+    }
+
+    select, button, input[type="checkbox"] {
+      font-family: inherit;
+      font-size: 0.8rem;
+    }
+
+    select {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(12, 16, 40, 0.95);
+      color: var(--text);
+      outline: none;
+    }
+
+    select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(0,255,247,0.45);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      opacity: 0.9;
+    }
+
+    .checkbox-row input {
+      accent-color: var(--accent);
+    }
+
+    .stats {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.78rem;
+    }
+
+    .stats span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .stats-label { opacity: 0.8; }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    button {
+      border-radius: 999px;
+      padding: 6px 12px;
+      border: none;
+      font-size: 0.8rem;
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #050510;
+      font-weight: 600;
+      box-shadow: 0 10px 18px rgba(0,0,0,0.45);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.08s ease;
+      white-space: nowrap;
+    }
+
+    button.secondary {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.3);
+      color: var(--text);
+    }
+
+    button.mode-toggle {
+      background: linear-gradient(135deg, #ffd54f, #ff8f00);
+      color: #261500;
+      padding-inline: 16px;
+      font-size: 0.85rem;
+    }
+
+    button.mode-toggle.active {
+      box-shadow: 0 0 14px rgba(255,215,64,0.8);
+      filter: brightness(1.1);
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.08);
+      box-shadow: 0 14px 26px rgba(0,0,0,0.6);
+    }
+
+    button:active {
+      transform: translateY(0);
+      box-shadow: 0 8px 14px rgba(0,0,0,0.4);
+    }
+
+    .board-wrapper-outer {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      min-height: 0;
+    }
+
+    .board-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .board {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      background: radial-gradient(circle at top, #111632 0%, #050715 50%, #050510 100%);
+      border-radius: 16px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.65);
+      border: 3px solid rgba(0,255,247,0.7);
+      gap: 0;
+    }
+
+    .cell {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+      background: rgba(5, 7, 21, 0.98);
+      border: 1px solid rgba(38,38,62,0.9);
+      border-radius: 0;
+      transition: background 0.08s ease, box-shadow 0.08s ease, transform 0.05s ease;
+      overflow: hidden;
+    }
+
+    .cell.thick-bottom {
+      border-bottom-width: 3px;
+      border-bottom-color: rgba(0,255,247,0.95);
+    }
+
+    .cell.thick-right {
+      border-right-width: 3px;
+      border-right-color: rgba(0,255,247,0.95);
+    }
+
+    .cell-main {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      font-weight: 500;
+      color: #e3f3ff;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .cell-notes {
+      position: absolute;
+      inset: 2px 3px 2px 3px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-auto-rows: 1fr;
+      font-size: 0.55rem;
+      color: #8fa4d9;
+      opacity: 0.9;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .cell-note {
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-start;
+      padding-left: 1px;
+      line-height: 1;
+    }
+
+    .cell.given .cell-main {
+      color: #9fd0ff;
+      font-weight: 600;
+    }
+
+    .cell.empty .cell-main {
+      color: #555e80;
+    }
+
+    .cell.selected {
+      background: rgba(0,255,247,0.16);
+      box-shadow: 0 0 0 2px rgba(0,255,247,0.7) inset;
+    }
+
+    .cell.same-value {
+      background: rgba(255,0,168,0.16);
+    }
+
+    .cell.same-choice {
+      box-shadow: 0 0 0 2px rgba(255,255,255,0.6) inset;
+    }
+
+    .cell.conflict {
+      background: rgba(255,75,110,0.3);
+    }
+
+    .cell.highlight-subgrid {
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.21) inset;
+    }
+
+    .cell.disabled {
+      pointer-events: none;
+      opacity: 0.8;
+    }
+
+    .number-pad-panel {
+      display: flex;
+      justify-content: center;
+      margin-top: 4px;
+    }
+
+    .number-pad-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .number-pad {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      margin-top: 2px;
+    }
+
+    .number-btn {
+      min-width: 30px;
+      text-align: center;
+      padding-inline: 8px;
+    }
+
+    .status-bar {
+      min-height: 26px;
+      font-size: 0.86rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 4px 0;
+    }
+
+    .status-text {
+      opacity: 0.92;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      border: 1px solid rgba(255,255,255,0.3);
+      opacity: 0.9;
+    }
+
+    .status-pill.play { border-color: rgba(0,255,247,0.7); }
+    .status-pill.win { border-color: rgba(61,255,156,0.9); color: var(--success); }
+    .status-pill.error { border-color: rgba(255,75,110,0.9); color: var(--danger); }
+
+    /* Mobile tweaks */
+    @media (max-width: 640px) {
+      .panel {
+        padding: 6px 8px;
+        gap: 6px;
+      }
+      button {
+        padding: 5px 10px;
+        font-size: 0.78rem;
+      }
+      .board-wrapper {
+        max-width: 340px;
+      }
+      .number-pad-wrapper {
+        max-width: 340px;
+      }
+      .status-bar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    /* Desktop / laptop: board center, controls left & right */
+    @media (min-width: 900px) {
+      .layout {
+        flex-direction: row;
+        align-items: stretch;
+      }
+      .side-panel {
+        flex: 0 0 230px;
+      }
+      .side-panel .panel {
+        height: 100%;
+        max-height: none;
+      }
+      .center-area {
+        flex: 1 1 auto;
+      }
+    }
+
+    /* Bright theme */
+    body[data-theme="bright"] {
+      background: radial-gradient(circle at top, #ffffff 0%, #f3f5ff 40%, #e8f5ff 100%);
+      color: #111;
+    }
+    body[data-theme="bright"] .panel {
+      background: rgba(255,255,255,0.98);
+      border-color: rgba(0,0,0,0.08);
+      box-shadow: 0 12px 24px rgba(0,0,0,0.12);
+    }
+    body[data-theme="bright"] .board {
+      background: #ffffff;
+      border-color: #1e88e5;
+      box-shadow: 0 12px 24px rgba(0,0,0,0.18);
+    }
+    body[data-theme="bright"] .cell {
+      background: #fafbff;
+      border-color: #d0d4e8;
+    }
+    body[data-theme="bright"] .cell-main {
+      color: #111;
+    }
+    body[data-theme="bright"] .cell.given .cell-main {
+      color: #000;
+    }
+    body[data-theme="bright"] .cell.empty .cell-main {
+      color: #999;
+    }
+    body[data-theme="bright"] .cell-notes {
+      color: #5c6f99;
+    }
+    body[data-theme="bright"] select {
+      background: #ffffff;
+      color: #111;
+      border-color: rgba(0,0,0,0.12);
+    }
+    body[data-theme="bright"] button.secondary {
+      border-color: rgba(0,0,0,0.3);
+      color: #111;
+    }
+    body[data-theme="bright"] .cell.selected {
+      background: rgba(25,118,210,0.16);
+      box-shadow: 0 0 0 2px rgba(25,118,210,0.9) inset;
+    }
+    body[data-theme="bright"] .cell.highlight-subgrid {
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.12) inset;
+    }
+    body[data-theme="bright"] .cell.same-value {
+      background: rgba(255,213,79,0.35);
+    }
+    body[data-theme="bright"] .cell.same-choice {
+      box-shadow: 0 0 0 2px rgba(0,0,0,0.35) inset;
+    }
+    body[data-theme="bright"] .cell.conflict {
+      background: rgba(244,67,54,0.25);
+    }
+    body[data-theme="bright"] .status-pill.play {
+      border-color: rgba(25,118,210,0.9);
+    }
+    body[data-theme="bright"] .status-pill.win {
+      border-color: rgba(56,142,60,0.9);
+      color: #2e7d32;
+    }
+    body[data-theme="bright"] .status-pill.error {
+      border-color: rgba(198,40,40,0.9);
+      color: #b71c1c;
+    }
+  </style>
+</head>
+<body data-theme="neon">
+<div class="app">
+  <div class="layout">
+    <!-- LEFT PANEL -->
+    <div class="side-panel">
+      <div class="panel">
+        <div class="panel-section">
+          <label>Board size</label>
+          <select id="size-select">
+            <option value="9" selected>9 × 9 (classic)</option>
+            <option value="4">4 × 4 (mini)</option>
+            <option value="12">12 × 12</option>
+          </select>
+
+          <label>Difficulty</label>
+          <select id="difficulty-select">
+            <option value="very-easy">Very easy</option>
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard</option>
+            <option value="expert">Expert</option>
+          </select>
+        </div>
+
+        <div class="panel-section">
+          <label>Theme</label>
+          <button id="btn-theme-toggle" class="mode-toggle">Theme: Neon</button>
+
+          <div class="checkbox-row" style="margin-top:6px;">
+            <input type="checkbox" id="toggle-mistakes" />
+            <label for="toggle-mistakes">Highlight mistakes on check</label>
+          </div>
+
+          <div class="checkbox-row">
+            <input type="checkbox" id="toggle-subgrid" checked />
+            <label for="toggle-subgrid">Highlight row / column / box</label>
+          </div>
+
+          <div class="checkbox-row">
+            <input type="checkbox" id="toggle-same-number" checked />
+            <label for="toggle-same-number">Highlight chosen number</label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTER AREA (BOARD + STATUS + NUMBER PAD) -->
+    <div class="center-area">
+      <div class="board-wrapper-outer">
+        <div class="board-wrapper">
+          <div class="board" id="board"></div>
+        </div>
+      </div>
+      <div class="number-pad-panel">
+        <div class="number-pad-wrapper">
+          <div class="panel-section-row" style="justify-content: space-between; align-items: center; gap: 8px;">
+            <label style="margin:0;">Number input</label>
+            <button id="btn-notes-mode" class="mode-toggle">Notes OFF</button>
+          </div>
+          <div class="panel-section-row" style="justify-content:center; align-items:center; gap:4px; font-size:0.75rem; opacity:0.9;">
+            <input type="checkbox" id="toggle-possible" checked />
+            <label for="toggle-possible" style="margin:0;">Show possible numbers</label>
+          </div>
+          <div id="possible-text" style="font-size:0.75rem; opacity:0.85; min-height:1.1em; margin-top:2px; text-align:center;">Possible: –</div>
+          <div class="number-pad" id="number-pad"></div>
+          <div class="btn-row" style="margin-top:4px;">
+            <button id="btn-erase" class="secondary">Erase</button>
+            <button id="btn-check" class="secondary">Check</button>
+          </div>
+        </div>
+      </div>
+      <div class="status-bar">
+        <div class="status-text">
+          <span class="status-pill play" id="status-pill">PLAY</span>
+          <span id="status-text-main">Tap a cell, then use the number buttons below (keyboard 1–9 also works on 9×9).</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="side-panel">
+      <div class="panel">
+        <div class="panel-section">
+          <label>Stats</label>
+          <div class="stats">
+            <span><span class="stats-label">Solved:</span> <strong id="stat-solved">0</strong></span>
+            <span><span class="stats-label">Mistakes:</span> <strong id="stat-mistakes">0</strong></span>
+          </div>
+          <label style="margin-top:6px;">Controls</label>
+          <div class="btn-row">
+            <button id="btn-new">New puzzle</button>
+            <button id="btn-reset" class="secondary">Reset board</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function() {
+  const boardEl = document.getElementById('board');
+  const sizeSelect = document.getElementById('size-select');
+  const difficultySelect = document.getElementById('difficulty-select');
+  const btnThemeToggle = document.getElementById('btn-theme-toggle');
+  const toggleMistakes = document.getElementById('toggle-mistakes');
+  const toggleSubgrid = document.getElementById('toggle-subgrid');
+  const toggleSameNumber = document.getElementById('toggle-same-number');
+  const togglePossible = document.getElementById('toggle-possible');
+
+  const statSolvedEl = document.getElementById('stat-solved');
+  const statMistakesEl = document.getElementById('stat-mistakes');
+
+  const btnNew = document.getElementById('btn-new');
+  const btnReset = document.getElementById('btn-reset');
+  const btnErase = document.getElementById('btn-erase');
+  const btnCheck = document.getElementById('btn-check');
+  const numberPadEl = document.getElementById('number-pad');
+  const btnNotesMode = document.getElementById('btn-notes-mode');
+
+  const statusPill = document.getElementById('status-pill');
+  const statusMain = document.getElementById('status-text-main');
+  const possibleText = document.getElementById('possible-text');
+
+  const state = {
+    size: 9,
+    baseRows: 3,      // visual block rows (for thick lines)
+    baseCols: 3,      // visual block cols
+    genBaseRows: 3,   // generator block rows
+    genBaseCols: 3,   // generator block cols
+    puzzle: [],
+    solution: [],
+    givenMask: [],
+    notes: [],
+    selectedCell: null,
+    showMistakesOnCheck: false,
+    showSubgridHighlight: true,
+    notesMode: false,
+    highlightSameChoice: true,
+    showPossible: true,
+    currentInputNumber: null,
+    solvedCount: 0,
+    mistakesCount: 0,
+    theme: 'neon'
+  };
+
+  function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+  }
+
+  // Base solution generator
+  function generateBaseSolution(size, baseRows, baseCols) {
+    const side = size;
+    const blockArea = baseRows * baseCols;
+    const grid = Array.from({ length: side }, () => Array(side).fill(0));
+
+    if (blockArea === side) {
+      // classic pattern (e.g. 4x4, 9x9, 12x12 with 3x4 blocks)
+      const pattern = (r, c) => (baseCols * (r % baseRows) + Math.floor(r / baseRows) + c) % side;
+      const nums = [];
+      for (let n = 1; n <= side; n++) nums.push(n);
+      shuffle(nums);
+      for (let r = 0; r < side; r++) {
+        for (let c = 0; c < side; c++) {
+          grid[r][c] = nums[pattern(r, c)];
+        }
+      }
+    } else {
+      // fallback: simple Latin-like pattern
+      for (let r = 0; r < side; r++) {
+        for (let c = 0; c < side; c++) {
+          grid[r][c] = ((r + c) % side) + 1;
+        }
+      }
+    }
+    return grid;
+  }
+
+  function cloneGrid(grid) {
+    return grid.map(row => row.slice());
+  }
+
+  function createPuzzleFromSolution(solution, difficulty) {
+    const size = solution.length;
+    const puzzle = cloneGrid(solution);
+    const givenMask = Array.from({ length: size }, () => Array(size).fill(true));
+
+    let ratio;
+    switch (difficulty) {
+      case 'very-easy':
+        ratio = 0.6;
+        break;
+      case 'easy':
+        ratio = 0.5;
+        break;
+      case 'medium':
+        ratio = 0.4;
+        break;
+      case 'hard':
+        ratio = 0.34;
+        break;
+      case 'expert':
+      default:
+        ratio = 0.28;
+        break;
+    }
+
+    const totalCells = size * size;
+    const clues = Math.floor(totalCells * ratio);
+    let cellsToRemove = totalCells - clues;
+
+    const positions = [];
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) positions.push({ r, c });
+    }
+    shuffle(positions);
+
+    for (const pos of positions) {
+      if (cellsToRemove <= 0) break;
+      const { r, c } = pos;
+      if (!givenMask[r][c]) continue;
+      puzzle[r][c] = 0;
+      givenMask[r][c] = false;
+      cellsToRemove--;
+    }
+
+    return { puzzle, givenMask };
+  }
+
+  function initNotes(size) {
+    state.notes = Array.from({ length: size }, () =>
+      Array.from({ length: size }, () => new Set())
+    );
+  }
+
+  function initNumberPad() {
+    numberPadEl.innerHTML = '';
+    const maxNum = state.size;
+    for (let n = 1; n <= maxNum; n++) {
+      const btn = document.createElement('button');
+      btn.className = 'number-btn';
+      btn.textContent = n.toString();
+      btn.addEventListener('click', () => {
+        state.currentInputNumber = n;
+        handleNumberInput(n);
+      });
+      numberPadEl.appendChild(btn);
+    }
+  }
+
+  function buildBoard() {
+    const size = state.size;
+    boardEl.innerHTML = '';
+    boardEl.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.dataset.row = r;
+        cell.dataset.col = c;
+        cell.tabIndex = 0;
+
+        // Visual thick lines (using baseRows/baseCols)
+        if ((r + 1) % state.baseRows === 0 && r < size - 1) {
+          cell.classList.add('thick-bottom');
+        }
+        if ((c + 1) % state.baseCols === 0 && c < size - 1) {
+          cell.classList.add('thick-right');
+        }
+
+        const main = document.createElement('div');
+        main.className = 'cell-main';
+        const notes = document.createElement('div');
+        notes.className = 'cell-notes';
+
+        cell.appendChild(notes);
+        cell.appendChild(main);
+
+        cell.addEventListener('click', () => {
+          selectCell(r, c);
+          cell.focus();
+        });
+        cell.addEventListener('keydown', onCellKeydown);
+
+        boardEl.appendChild(cell);
+        updateCellVisual(r, c);
+      }
+    }
+  }
+
+  function getCellEl(r, c) {
+    return boardEl.querySelector(`.cell[data-row="${r}"][data-col="${c}"]`);
+  }
+
+  function getMainEl(cell) {
+    return cell.querySelector('.cell-main');
+  }
+
+  function getNotesEl(cell) {
+    return cell.querySelector('.cell-notes');
+  }
+
+  function updateCellVisual(r, c) {
+    const cell = getCellEl(r, c);
+    if (!cell) return;
+    const main = getMainEl(cell);
+    const notesEl = getNotesEl(cell);
+    const val = state.puzzle[r][c];
+    const given = state.givenMask[r][c];
+    const notes = state.notes[r][c];
+
+    cell.classList.remove('given', 'empty');
+    main.textContent = '';
+    notesEl.innerHTML = '';
+
+    if (val === 0) {
+      cell.classList.add('empty');
+      if (notes && notes.size > 0) {
+        Array.from(notes).sort((a, b) => a - b).forEach(n => {
+          const span = document.createElement('div');
+          span.className = 'cell-note';
+          span.textContent = n.toString();
+          notesEl.appendChild(span);
+        });
+      }
+    } else {
+      main.textContent = val.toString();
+    }
+
+    if (given) {
+      cell.classList.add('given');
+    }
+  }
+
+  function clearSelectionHighlights() {
+    boardEl.querySelectorAll('.cell').forEach(cell => {
+      cell.classList.remove('selected', 'same-value', 'conflict', 'highlight-subgrid', 'same-choice');
+    });
+  }
+
+  function selectCell(r, c) {
+    state.selectedCell = { r, c };
+    updateHighlights();
+  }
+
+  function getPossibleNumbersForCell(r, c) {
+    const size = state.size;
+    const val = state.puzzle[r][c];
+    if (val !== 0 || state.givenMask[r][c]) return [];
+
+    const used = new Set();
+
+    // row
+    for (let cc = 0; cc < size; cc++) {
+      const v = state.puzzle[r][cc];
+      if (v !== 0) used.add(v);
+    }
+    // column
+    for (let rr = 0; rr < size; rr++) {
+      const v = state.puzzle[rr][c];
+      if (v !== 0) used.add(v);
+    }
+    // box
+    const boxRow = Math.floor(r / state.baseRows);
+    const boxCol = Math.floor(c / state.baseCols);
+    const rStart = boxRow * state.baseRows;
+    const cStart = boxCol * state.baseCols;
+    for (let rr = rStart; rr < rStart + state.baseRows; rr++) {
+      for (let cc = cStart; cc < cStart + state.baseCols; cc++) {
+        const v = state.puzzle[rr][cc];
+        if (v !== 0) used.add(v);
+      }
+    }
+
+    const candidates = [];
+    for (let n = 1; n <= size; n++) {
+      if (!used.has(n)) candidates.push(n);
+    }
+    return candidates;
+  }
+
+  function updatePossibleText() {
+    if (!possibleText) return;
+    if (!state.showPossible) {
+      possibleText.textContent = 'Possible: –';
+      return;
+    }
+    if (!state.selectedCell) {
+      possibleText.textContent = 'Possible: –';
+      return;
+    }
+    const { r, c } = state.selectedCell;
+    if (state.puzzle[r][c] !== 0 || state.givenMask[r][c]) {
+      possibleText.textContent = 'Possible: (fixed or filled cell)';
+      return;
+    }
+    const candidates = getPossibleNumbersForCell(r, c);
+    if (candidates.length === 0) {
+      possibleText.textContent = 'Possible: none';
+    } else {
+      possibleText.textContent = 'Possible: ' + candidates.join(', ');
+    }
+  }
+
+  function updateHighlights() {
+    clearSelectionHighlights();
+    const size = state.size;
+
+    if (state.selectedCell) {
+      const { r, c } = state.selectedCell;
+      const selectedVal = state.puzzle[r][c];
+
+      const boxRow = Math.floor(r / state.baseRows);
+      const boxCol = Math.floor(c / state.baseCols);
+
+      for (let rr = 0; rr < size; rr++) {
+        for (let cc = 0; cc < size; cc++) {
+          const cell = getCellEl(rr, cc);
+          if (!cell) continue;
+
+          if (state.showSubgridHighlight) {
+            if (rr === r || cc === c) {
+              cell.classList.add('highlight-subgrid');
+            }
+            const bRow = Math.floor(rr / state.baseRows);
+            const bCol = Math.floor(cc / state.baseCols);
+            if (bRow === boxRow && bCol === boxCol) {
+              cell.classList.add('highlight-subgrid');
+            }
+          }
+        }
+      }
+
+      const selCell = getCellEl(r, c);
+      if (selCell) selCell.classList.add('selected');
+
+      if (selectedVal !== 0) {
+        for (let rr = 0; rr < size; rr++) {
+          for (let cc = 0; cc < size; cc++) {
+            if (rr === r && cc === c) continue;
+            if (state.puzzle[rr][cc] === selectedVal) {
+              const cell = getCellEl(rr, cc);
+              if (cell) cell.classList.add('same-value');
+            }
+          }
+        }
+      }
+    }
+
+    if (state.highlightSameChoice && state.currentInputNumber != null) {
+      const target = state.currentInputNumber;
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (state.puzzle[r][c] === target) {
+            const cell = getCellEl(r, c);
+            if (cell) cell.classList.add('same-choice');
+          }
+        }
+      }
+    }
+
+    updatePossibleText();
+  }
+
+  function handleNumberInput(num) {
+    if (!state.selectedCell) {
+      state.currentInputNumber = num;
+      updateHighlights();
+      return;
+    }
+    const { r, c } = state.selectedCell;
+    if (state.givenMask[r][c]) return;
+
+    if (state.notesMode) {
+      const set = state.notes[r][c];
+      if (set.has(num)) set.delete(num); else set.add(num);
+      state.currentInputNumber = num;
+      updateCellVisual(r, c);
+      updateHighlights();
+      return;
+    }
+
+    state.puzzle[r][c] = num;
+    state.notes[r][c].clear();
+    state.currentInputNumber = num;
+    updateCellVisual(r, c);
+    updateHighlights();
+
+    if (checkSolved()) {
+      onSolved();
+    }
+  }
+
+  function eraseSelected() {
+    if (!state.selectedCell) return;
+    const { r, c } = state.selectedCell;
+    if (state.givenMask[r][c]) return;
+    state.puzzle[r][c] = 0;
+    state.notes[r][c].clear();
+    updateCellVisual(r, c);
+    updateHighlights();
+  }
+
+  function updateStats() {
+    statSolvedEl.textContent = state.solvedCount;
+    statMistakesEl.textContent = state.mistakesCount;
+  }
+
+  function checkSolved() {
+    const size = state.size;
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (state.puzzle[r][c] === 0) return false;
+        if (state.puzzle[r][c] !== state.solution[r][c]) return false;
+      }
+    }
+    return true;
+  }
+
+  function onSolved() {
+    state.solvedCount++;
+    updateStats();
+    statusPill.textContent = 'SOLVED';
+    statusPill.className = 'status-pill win';
+    statusMain.textContent = 'Great job! Puzzle solved perfectly.';
+    boardEl.querySelectorAll('.cell').forEach(cell => cell.classList.add('disabled'));
+  }
+
+  function checkBoard() {
+    const size = state.size;
+    let errors = 0;
+
+    boardEl.querySelectorAll('.cell').forEach(cell => cell.classList.remove('conflict'));
+
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        const val = state.puzzle[r][c];
+        if (val === 0) continue;
+        if (val !== state.solution[r][c]) {
+          const cell = getCellEl(r, c);
+          if (cell) cell.classList.add('conflict');
+          errors++;
+        }
+      }
+    }
+
+    if (!state.showMistakesOnCheck) {
+      if (!toggleMistakes.checked) {
+        boardEl.querySelectorAll('.cell').forEach(cell => cell.classList.remove('conflict'));
+      }
+    }
+
+    if (errors === 0) {
+      statusPill.textContent = 'CLEAN';
+      statusPill.className = 'status-pill play';
+      statusMain.textContent = 'No mistakes so far. Keep going!';
+    } else {
+      state.mistakesCount += errors;
+      updateStats();
+      statusPill.textContent = 'MISTAKES';
+      statusPill.className = 'status-pill error';
+      statusMain.textContent = `There are ${errors} incorrect cells.`;
+    }
+  }
+
+  function onCellKeydown(e) {
+    const cell = e.currentTarget;
+    const r = parseInt(cell.dataset.row, 10);
+    const c = parseInt(cell.dataset.col, 10);
+    if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)) {
+      e.preventDefault();
+      let nr = r, nc = c;
+      if (e.key === 'ArrowUp') nr = Math.max(0, r - 1);
+      if (e.key === 'ArrowDown') nr = Math.min(state.size - 1, r + 1);
+      if (e.key === 'ArrowLeft') nc = Math.max(0, c - 1);
+      if (e.key === 'ArrowRight') nc = Math.min(state.size - 1, c + 1);
+      selectCell(nr, nc);
+      const nextCell = getCellEl(nr, nc);
+      if (nextCell) nextCell.focus();
+      return;
+    }
+
+    if (e.key === 'Backspace' || e.key === 'Delete') {
+      e.preventDefault();
+      selectCell(r, c);
+      eraseSelected();
+      return;
+    }
+
+    // Keyboard number input only for sizes up to 9
+    const n = parseInt(e.key, 10);
+    if (!isNaN(n) && n >= 1 && n <= 9 && state.size <= 9) {
+      e.preventDefault();
+      state.currentInputNumber = n;
+      selectCell(r, c);
+      handleNumberInput(n);
+    }
+  }
+
+  function newPuzzle() {
+    state.size = parseInt(sizeSelect.value, 10);
+
+    // visual blocks (3x3 for 9x9 and 12x12 => 16 blocks on 12x12)
+    if (state.size === 4) {
+      state.baseRows = 2; state.baseCols = 2;
+    } else if (state.size === 12) {
+      state.baseRows = 3; state.baseCols = 3;
+    } else {
+      state.baseRows = 3; state.baseCols = 3;
+    }
+
+    // generator blocks
+    if (state.size === 4) {
+      state.genBaseRows = 2; state.genBaseCols = 2;
+    } else if (state.size === 12) {
+      state.genBaseRows = 3; state.genBaseCols = 4; // 3x4 blocks
+    } else {
+      state.genBaseRows = 3; state.genBaseCols = 3;
+    }
+
+    const difficulty = difficultySelect.value;
+    const baseSolution = generateBaseSolution(state.size, state.genBaseRows, state.genBaseCols);
+    state.solution = baseSolution;
+
+    const { puzzle, givenMask } = createPuzzleFromSolution(baseSolution, difficulty);
+    state.puzzle = puzzle;
+    state.givenMask = givenMask;
+    state.selectedCell = null;
+    state.currentInputNumber = null;
+    initNotes(state.size);
+
+    boardEl.classList.remove('disabled');
+    statusPill.textContent = 'PLAY';
+    statusPill.className = 'status-pill play';
+    statusMain.textContent = 'Tap a cell, then use the number buttons below (keyboard 1–9 also works on 9×9).';
+    if (possibleText) possibleText.textContent = 'Possible: –';
+
+    buildBoard();
+    initNumberPad();
+    updateHighlights();
+  }
+
+  function resetBoard() {
+    const size = state.size;
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (!state.givenMask[r][c]) {
+          state.puzzle[r][c] = 0;
+          state.notes[r][c].clear();
+        }
+      }
+    }
+    boardEl.querySelectorAll('.cell').forEach(cell => cell.classList.remove('disabled'));
+    state.selectedCell = null;
+    state.currentInputNumber = null;
+    buildBoard();
+    updateHighlights();
+    statusPill.textContent = 'PLAY';
+    statusPill.className = 'status-pill play';
+    statusMain.textContent = 'Board reset to starting puzzle.';
+    if (possibleText) possibleText.textContent = 'Possible: –';
+  }
+
+  // Event listeners
+  btnNew.addEventListener('click', newPuzzle);
+  btnReset.addEventListener('click', resetBoard);
+  btnErase.addEventListener('click', eraseSelected);
+  btnCheck.addEventListener('click', checkBoard);
+
+  sizeSelect.addEventListener('change', newPuzzle);
+  difficultySelect.addEventListener('change', newPuzzle);
+
+  btnThemeToggle.addEventListener('click', () => {
+    if (state.theme === 'neon') {
+      state.theme = 'bright';
+      document.body.setAttribute('data-theme', 'bright');
+      btnThemeToggle.textContent = 'Theme: Bright';
+    } else {
+      state.theme = 'neon';
+      document.body.setAttribute('data-theme', 'neon');
+      btnThemeToggle.textContent = 'Theme: Neon';
+    }
+  });
+
+  toggleMistakes.addEventListener('change', () => {
+    state.showMistakesOnCheck = toggleMistakes.checked;
+  });
+
+  toggleSubgrid.addEventListener('change', () => {
+    state.showSubgridHighlight = toggleSubgrid.checked;
+    updateHighlights();
+  });
+
+  toggleSameNumber.addEventListener('change', () => {
+    state.highlightSameChoice = toggleSameNumber.checked;
+    updateHighlights();
+  });
+
+  togglePossible.addEventListener('change', () => {
+    state.showPossible = togglePossible.checked;
+    updatePossibleText();
+  });
+
+  btnNotesMode.addEventListener('click', () => {
+    state.notesMode = !state.notesMode;
+    if (state.notesMode) {
+      btnNotesMode.textContent = 'Notes ON';
+      btnNotesMode.classList.add('active');
+      statusMain.textContent = 'Notes mode: tap a cell, then tap a number to toggle corner notes.';
+    } else {
+      btnNotesMode.textContent = 'Notes OFF';
+      btnNotesMode.classList.remove('active');
+      statusMain.textContent = 'Tap a cell, then use the number buttons below (keyboard 1–9 also works on 9×9).';
+    }
+  });
+
+  // Simple sanity test helper for debugging in console
+  function runSanityTests() {
+    console.log('[Sudoku] Running sanity tests...');
+    // Test 1: 9x9 generation
+    const g9 = generateBaseSolution(9, 3, 3);
+    console.log('9x9 grid size OK:', g9.length === 9 && g9[0].length === 9);
+    // Test 2: 4x4 generation
+    const g4 = generateBaseSolution(4, 2, 2);
+    console.log('4x4 grid size OK:', g4.length === 4 && g4[0].length === 4);
+  }
+
+  function init() {
+    document.body.setAttribute('data-theme', 'neon');
+    state.solvedCount = 0;
+    state.mistakesCount = 0;
+    state.showMistakesOnCheck = toggleMistakes.checked;
+    state.showSubgridHighlight = toggleSubgrid.checked;
+    state.highlightSameChoice = toggleSameNumber.checked;
+    state.showPossible = togglePossible.checked;
+    updateStats();
+    newPuzzle();
+    runSanityTests();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
